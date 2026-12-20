@@ -1,0 +1,2 @@
+const {spawn}=require('node:child_process');const {makeServer}=require('../Server/server.js');
+const server=makeServer();server.listen(0,'127.0.0.1',()=>{const child=spawn(process.argv[2],['Jinro/Resources/engine.js',`http://127.0.0.1:${server.address().port}`],{stdio:'inherit'});child.on('exit',code=>server.close(()=>process.exit(code||0)));child.on('error',e=>{console.error(e.message);server.close(()=>process.exit(1));});});
