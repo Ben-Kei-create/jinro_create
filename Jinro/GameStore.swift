@@ -32,7 +32,9 @@ import AVFoundation
         self.service=sessionService;self.checkpointOverrideURL=checkpointURL;self.saveSessions=saveSessions
         if let url=engineURL ?? Bundle.main.url(forResource:"engine",withExtension:"js"),let text=try? String(contentsOf:url,encoding:.utf8) { js.evaluateScript(text) }
         if loadSaved{restore()}
-        timer=Timer.scheduledTimer(withTimeInterval:1,repeats:true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
+        let t=Timer(timeInterval:1,repeats:true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
+        RunLoop.main.add(t,forMode:.common)
+        timer=t
     }
     func json(_ value: Any) -> String { guard let d=try? JSONSerialization.data(withJSONObject:value,options:[.fragmentsAllowed]), let s=String(data:d,encoding:.utf8) else{return "null"};return s }
     func dict<T: Encodable>(_ value: T) -> [String:Any] { guard let d=try? JSONEncoder().encode(value),let x=try? JSONSerialization.jsonObject(with:d) as? [String:Any] else{return [:]};return x }
