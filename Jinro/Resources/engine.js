@@ -3,7 +3,7 @@
 'use strict';
 const roles = ['villager','wolf','knight','seer','medium','madman'];
 const labels = {villager:'村人',wolf:'人狼',knight:'騎士',seer:'占い師',medium:'霊媒師',madman:'狂人'};
-const defaults = () => ({count:13,roles:{villager:6,wolf:3,knight:1,seer:1,medium:1,madman:1},gm:false,daySeconds:540,minDaySeconds:180,shortenDay:true,nightSeconds:180,voteSeconds:90,defenseSeconds:5,firstAttack:false,firstSeer:true,repeatGuard:true,voteOrder:false,speakOrder:false});
+const defaults = () => ({count:13,roles:{villager:6,wolf:3,knight:1,seer:1,medium:1,madman:1},gm:false,daySeconds:540,minDaySeconds:180,shortenDay:true,nightSeconds:180,voteSeconds:90,defenseSeconds:5,firstAttack:false,firstSeer:true,repeatGuard:false,voteOrder:false,speakOrder:false});
 function check(c) {
  const errors=[],warnings=[];
  if(!c||typeof c!=='object')return {errors:['設定が不正です。'],warnings:[]};
@@ -28,7 +28,7 @@ function fail(text){throw new Error(text);}
 function alive(r){return r.players.filter(p=>p.alive&&!p.gm);}
 function name(r,id){return r.players.find(p=>p.id===id)?.name||'不明';}
 function log(r,text){r.log.push({id:String(++r.seq),text,time:r.now}); if(r.log.length>500)r.log.shift();}
-function setPhase(r,phase,seconds){r.phase=phase;r.deadline=r.now+seconds*1000;r.remaining=null;}
+function setPhase(r,phase,seconds){r.phaseReady={};r.phase=phase;r.deadline=r.now+seconds*1000;r.remaining=null;}
 function dayTime(r){return Math.max(r.config.minDaySeconds,r.config.daySeconds-(r.config.shortenDay?(r.day-1)*60:0));}
 function create(code,ownerID,ownerName,c,now){
  const v=check(c);if(v.errors.length)fail(v.errors.join('\n'));
@@ -105,6 +105,11 @@ function act(r,actor,cmd,now){
  a.forEach((x,i)=>{r.roles[x.id]=deck[i];r.infos[x.id]=[];});r.day=0;r.actions={};setPhase(r,'night',r.config.nightSeconds);log(r,'役職を配布しました。最初の夜を始めます。');return;
  }
  if(r.paused)fail('一時停止中です。');
+ if(cmd.type==='ready'||cmd.type==='unready'){
+ if(p.gm||!p.alive||['lobby','ended'].includes(r.phase))fail('今は完了を報告できません。');
+ if(cmd.phaseKey!==r.day+'.'+r.phase+'.'+r.runoff)fail('フェーズが変わりました。現在の画面で報告してください。');
+ r.phaseReady ||= {};if(cmd.type==='ready')r.phaseReady[actor]=true;else delete r.phaseReady[actor];return;
+ }
  if(cmd.type==='spoken'){if(!r.config.speakOrder||r.phase!=='day')fail('発言順は無効です。');const id=r.speakers[0];if(actor!==id&&!owner)fail('本人または作成者が操作してください。');r.speakers.shift();return;}
  if(cmd.type==='vote'){
  if(r.phase!=='vote'||!p.alive||p.gm||r.candidates.includes(actor))fail('今は投票できません。');
@@ -137,7 +142,7 @@ function snapshot(r,id){
  const me=r.players.find(p=>p.id===id&&!p.left);if(!me)fail('退室済みです。');
  const gm=me.gm, end=r.phase==='ended';const myRole=r.roles[id]||null;
  const targets=alive(r).filter(p=>p.id!==id&&(r.phase!=='vote'||!r.candidates.length||r.candidates.includes(p.id))&&(r.phase!=='night'||myRole!=='wolf'||r.roles[p.id]!=='wolf')&&(r.phase!=='night'||myRole!=='knight'||r.config.repeatGuard||r.guardHistory[id]!==p.id)).map(p=>p.id);
- return {revision:r.revision||0,serverNow:r.now,code:r.code,ownerID:r.ownerID,meID:id,config:r.config,phase:r.phase,day:r.day,deadline:r.deadline,paused:r.paused,pauseReason:r.pauseReason,remaining:r.remaining,winner:r.winner||null,lastVictim:r.lastVictim||null,players:r.players.map(p=>({id:p.id,name:p.name,gm:p.gm,alive:p.alive,left:p.left,connected:r.now-p.lastSeen<=30000,role:(gm||end)?r.roles[p.id]||null:null})),myRole,infos:r.infos[id]||[],wolfNames:myRole==='wolf'?r.players.filter(p=>r.roles[p.id]==='wolf').map(p=>p.name):[],messages:r.messages.filter(m=>m.channel==='public'||(m.channel==='gm'&&(m.sender===id||m.to===id))||(m.channel==='wolves'&&myRole==='wolf')),log:r.log,candidates:r.candidates,runoff:r.runoff,speakers:r.speakers,order:r.order,voted:!!r.votes[id],acted:!!r.actions[id],canAct:r.phase==='night'&&nightActors(r).some(p=>p.id===id),canVote:r.phase==='vote'&&voters(r).some(p=>p.id===id),targets,nextVoter:r.config.voteOrder?(r.order.find(x=>voters(r).some(p=>p.id===x)&&!r.votes[x])||null):null,submittedVotes:Object.keys(r.votes).length,neededVotes:voters(r).length,closed:r.closed};
+ return {readyIDs:Object.keys(r.phaseReady||{}).filter(id=>r.phaseReady[id]&&r.players.some(p=>p.id===id&&p.alive&&!p.gm&&!p.left)),revision:r.revision||0,serverNow:r.now,code:r.code,ownerID:r.ownerID,meID:id,config:r.config,phase:r.phase,day:r.day,deadline:r.deadline,paused:r.paused,pauseReason:r.pauseReason,remaining:r.remaining,winner:r.winner||null,lastVictim:r.lastVictim||null,players:r.players.map(p=>({id:p.id,name:p.name,gm:p.gm,alive:p.alive,left:p.left,connected:r.now-p.lastSeen<=30000,role:(gm||end)?r.roles[p.id]||null:null})),myRole,infos:r.infos[id]||[],wolfNames:myRole==='wolf'?r.players.filter(p=>r.roles[p.id]==='wolf').map(p=>p.name):[],messages:r.messages.filter(m=>m.channel==='public'||(m.channel==='gm'&&(m.sender===id||m.to===id))||(m.channel==='wolves'&&myRole==='wolf')),log:r.log,candidates:r.candidates,runoff:r.runoff,speakers:r.speakers,order:r.order,voted:!!r.votes[id],acted:!!r.actions[id],nightReady:gm&&r.phase==='night'?nightActors(r).every(p=>!!r.actions[p.id]):null,pendingNightNames:gm&&r.phase==='night'?nightActors(r).filter(p=>!r.actions[p.id]).map(p=>p.name):[],canAct:r.phase==='night'&&nightActors(r).some(p=>p.id===id),canVote:r.phase==='vote'&&voters(r).some(p=>p.id===id),targets,nextVoter:r.config.voteOrder?(r.order.find(x=>voters(r).some(p=>p.id===x)&&!r.votes[x])||null):null,submittedVotes:Object.keys(r.votes).length,neededVotes:voters(r).length,closed:r.closed};
 }
 const api={roles,labels,defaults,check,create,join,act,tick,snapshot,pause,resume};root.JinroEngine=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

@@ -12,6 +12,8 @@ import AVFoundation
     @Published var status=""
     @Published var attackNotice=false
     @Published var now=Date()
+    @Published var timeNotice:TimeNotice?
+    private var clockCues=ClockCueTracker()
     @Published var localActor=""
     @AppStorage("apiBase") var apiBase=""
     @AppStorage("attackSound") var attackSound=false
@@ -71,7 +73,7 @@ import AVFoundation
         connection=Connection(base:apiBase,code:code,token:token);online=true;update(s);persist();status="接続中"
     }
     func send(_ type: String,target: String?=nil,text: String?=nil,channel: String?=nil,as actor: String?=nil) {
-        var cmd:[String:Any]=["type":type];cmd["target"]=target;cmd["text"]=text;cmd["channel"]=channel
+        var cmd:[String:Any]=["type":type];if ["ready","unready"].contains(type),let s=snapshot{cmd["phaseKey"]="\(s.day).\(s.phase).\(s.runoff)"};cmd["target"]=target;cmd["text"]=text;cmd["channel"]=channel
         if online {run {let e=try await self.request(path:"/rooms/\(self.connection?.code ?? "")/actions",method:"POST",body:cmd);if e.closed==true{self.clear()}else if let s=e.snapshot{self.update(s)}}}
         else { do { let id=actor ?? localActor;_ = try evaluate("JinroEngine.act(room,\(json(id)),\(json(cmd)),Date.now())"); if (try? evaluate("room.closed").toBool())==true{clear();return};try refreshLocal();persist() } catch{self.error=error.localizedDescription} }
     }
@@ -95,9 +97,18 @@ import AVFoundation
         if online && wasAlive && s.me?.alive==false && s.lastVictim==s.meID && lastVictim != s.lastVictim {attackNotice=true;playAttack()}
         clockOffset=online ? s.serverNow/1000-Date().timeIntervalSince1970 : 0
         lastVictim=s.lastVictim;snapshot=s;status="接続中"
+        updateClockCue()
+    }
+    private func updateClockCue(){
+        if let notice=timeNotice,notice.expiresAt<=now{timeNotice=nil}
+        guard active,let s=snapshot,let deadline=s.deadline,["day","night","vote","defense"].contains(s.phase) else{return}
+        let seconds=max(0,Int(ceil(deadline/1000-now.timeIntervalSince1970-clockOffset)))
+        if let minutes=clockCues.cue(key:s.code+".\(s.day)."+s.phase+".\(s.runoff)",seconds:seconds,paused:s.paused){
+            timeNotice=TimeNotice(minutes:minutes,expiresAt:now.addingTimeInterval(3))
+        }
     }
     private func tick(){
-        now=Date();guard snapshot != nil,active else{return}
+        now=Date();updateClockCue();guard snapshot != nil,active else{return}
         if online {if !polling && !busy {polling=true;Task {defer{self.polling=false};do {let e=try await self.request(path:"/rooms/\(self.connection?.code ?? "")",method:"GET");if let s=e.snapshot{self.update(s)}}catch{self.status="再接続中 — 席と役職は保持されます"}}}}
         else {do{let oldPhase=snapshot?.phase;let oldCount=snapshot?.log.count;_ = try evaluate("JinroEngine.tick(room,Date.now(),false)");try refreshLocal();if oldPhase != snapshot?.phase || oldCount != snapshot?.log.count {persist()}}catch{self.error=error.localizedDescription}}
     }
@@ -158,7 +169,7 @@ import AVFoundation
         else if let raw=v["room"] as? String{_ = try? evaluate("var room=\(raw)");localActor=v["actor"] as? String ?? "p0";try? refreshLocal()}
     }
     func reconnect(){guard connection != nil else{return};run{let e=try await self.request(path:"/rooms/\(self.connection!.code)",method:"GET");if let s=e.snapshot{self.update(s)}}}
-    func clear(){if saveSessions{try? FileManager.default.removeItem(at:checkpointURL)};snapshot=nil;connection=nil;online=false;localActor="";let q:[String:Any]=[kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:service,kSecAttrAccount as String:key];if saveSessions{SecItemDelete(q as CFDictionary)}}
+    func clear(){if saveSessions{try? FileManager.default.removeItem(at:checkpointURL)};snapshot=nil;timeNotice=nil;clockCues=ClockCueTracker();connection=nil;online=false;localActor="";let q:[String:Any]=[kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:service,kSecAttrAccount as String:key];if saveSessions{SecItemDelete(q as CFDictionary)}}
     private func playAttack(){guard attackSound,let url=Bundle.main.url(forResource:"attack",withExtension:"wav") else{return}
         #if os(iOS)
         try? AVAudioSession.sharedInstance().setCategory(.ambient)

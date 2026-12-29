@@ -1,0 +1,150 @@
+[
+  {
+    "name": "tab-progress",
+    "asset": "TabProgress",
+    "prompt": "Use case: stylized-concept. Asset: an individually designed premium game app icon, NOT an app-store icon. A single isolated hand-painted object with refined engraved details, readable at 32px. Dark fantasy tabletop werewolf companion, elegant Japanese night salon mood. Restrained antique champagne gold, warm ivory, near-black leather, one tiny deep crimson accent. Strong compact silhouette, broad distinct shapes, very few fine details. Orthographic front/three-quarter view, softly lit from upper left. Fill 80% of a square canvas. Genuine transparent background. NO letters, NO text, NO border, NO tile, NO backdrop, NO generic outline pictogram, NO emoji, NO UI mockup, no watermark. Cohesive collectible-object illustration style. Subject: a handsome antique brass hourglass with two clear chambers and ivory sand, symmetric sculpted supports, compact shape. Purpose: game progression and time.",
+    "sourceFile": "exec-0802ca41-f1cf-4dfc-a755-b632ab142c72.png"
+  },
+  {
+    "name": "tab-chat",
+    "asset": "TabChat",
+    "prompt": "Use case: stylized-concept. Asset: an individually designed premium game app icon, NOT an app-store icon. A single isolated hand-painted object with refined engraved details, readable at 32px. Dark fantasy tabletop werewolf companion, elegant Japanese night salon mood. Restrained antique champagne gold, warm ivory, near-black leather, one tiny deep crimson accent. Strong compact silhouette, broad distinct shapes, very few fine details. Orthographic front/three-quarter view, softly lit from upper left. Fill 80% of a square canvas. Genuine transparent background. NO letters, NO text, NO border, NO tile, NO backdrop, NO generic outline pictogram, NO emoji, NO UI mockup, no watermark. Cohesive collectible-object illustration style. Subject: two overlapping small ivory parchment message cards, gently curled corners, a tiny crimson wax seal. No writing or imitation text. Purpose: shared conversation.",
+    "sourceFile": "exec-5f0408aa-657e-4ad3-a800-9981e89990ca.png"
+  },
+  {
+    "name": "tab-notes",
+    "asset": "TabNotes",
+    "prompt": "Use case: stylized-concept. Asset: an individually designed premium game app icon, NOT an app-store icon. A single isolated hand-painted object with refined engraved details, readable at 32px. Dark fantasy tabletop werewolf companion, elegant Japanese night salon mood. Restrained antique champagne gold, warm ivory, near-black leather, one tiny deep crimson accent. Strong compact silhouette, broad distinct shapes, very few fine details. Orthographic front/three-quarter view, softly lit from upper left. Fill 80% of a square canvas. Genuine transparent background. NO letters, NO text, NO border, NO tile, NO backdrop, NO generic outline pictogram, NO emoji, NO UI mockup, no watermark. Cohesive collectible-object illustration style. Subject: a closed midnight leather pocket journal with an antique gold clasp and a short ivory quill laid diagonally over it. Purpose: personal notes.",
+    "sourceFile": "exec-c8f11632-a212-45cc-a7bd-019209987c88.png"
+  },
+  {
+    "name": "tab-settings",
+    "asset": "TabSettings",
+    "prompt": "Use case: stylized-concept. Asset: an individually designed premium game app icon, NOT an app-store icon. A single isolated hand-painted object with refined engraved details, readable at 32px. Dark fantasy tabletop werewolf companion, elegant Japanese night salon mood. Restrained antique champagne gold, warm ivory, near-black leather, one tiny deep crimson accent. Strong compact silhouette, broad distinct shapes, very few fine details. Orthographic front/three-quarter view, softly lit from upper left. Fill 80% of a square canvas. Genuine transparent background. NO letters, NO text, NO border, NO tile, NO backdrop, NO generic outline pictogram, NO emoji, NO UI mockup, no watermark. Cohesive collectible-object illustration style. Subject: one substantial antique brass adjustment cogwheel with sculpted teeth, a central black dial and small crimson pointer, shown as a physical crafted object. Purpose: game settings.",
+    "sourceFile": "exec-3f5da768-91aa-4560-92f3-383a34bd77f2.png"
+  },
+  {
+    "name": "role-villager",
+    "asset": "RoleVillager",
+    "prompt": "Use case: stylized-concept. Asset: a single individually hand-painted emblem for a premium Japanese werewolf game role card. Cohesive collectible-object illustration, antique champagne gold, warm ivory, near-black, deep crimson accents. Dark, elegant, restrained. Strong compact centered silhouette readable at small sizes, softly lit from upper left, broad masses with a few engraved details. Fill 80 percent of square canvas. Genuine transparent background. NO letters, no text, no tile, no border, no card layout, no generic outline pictogram, no emoji, no watermark. Subject: a humble medieval brass lantern with warm ivory light, a small wheat sprig beside it. Human village belonging, quiet and dignified.",
+    "sourceFile": "exec-45477d52-a2c2-4309-a09c-f569b30e7214.png"
+  },
+  {
+    "name": "role-wolf",
+    "asset": "RoleWolf",
+    "prompt": "Use case: stylized-concept. Asset: a single individually hand-painted emblem for a premium Japanese werewolf game role card. Cohesive collectible-object illustration, antique champagne gold, warm ivory, near-black, deep crimson accents. Dark, elegant, restrained. Strong compact centered silhouette readable at small sizes, softly lit from upper left, broad masses with a few engraved details. Fill 80 percent of square canvas. Genuine transparent background. NO letters, no text, no tile, no border, no card layout, no generic outline pictogram, no emoji, no watermark. Subject: a regal charcoal-black wolf head in three-quarter view, tiny crimson eyes and elegant gold rim lighting. Fierce, intelligent, beautifully sculpted fur, not scary gore, no human figure.",
+    "sourceFile": "exec-2c35c142-802b-4e54-81c9-f11460b42584.png"
+  },
+  {
+    "name": "role-knight",
+    "asset": "RoleKnight",
+    "prompt": "Use case: stylized-concept. Asset: a single individually hand-painted emblem for a premium Japanese werewolf game role card. Cohesive collectible-object illustration, antique champagne gold, warm ivory, near-black, deep crimson accents. Dark, elegant, restrained. Strong compact centered silhouette readable at small sizes, softly lit from upper left, broad masses with a few engraved details. Fill 80 percent of square canvas. Genuine transparent background. NO letters, no text, no tile, no border, no card layout, no generic outline pictogram, no emoji, no watermark. Subject: a midnight-steel knight's shield with one ceremonial short sword behind it, antique-gold rim, a small ivory highlight. Protective, stoic, iconic.",
+    "sourceFile": "exec-ccad4225-4c7f-4703-8cd6-39ca53e98290.png",
+    "previousSourceFile": "exec-bc57f79c-eeb3-415c-a5af-e2be88477002.png",
+    "revisionPrompt": "Edit target: this knight shield icon. Replace ONLY the engraved wolf-head motif at the center of the shield with an elegant plain dark-steel surface, subtle hand-hammered texture and a restrained vertical antique-gold reinforcement rib. There must be NO wolf head, wolf silhouette, animal head, or animal emblem anywhere on the shield. Keep the actual shield silhouette, sword, gold rim, small floral metalwork, deep crimson cords, composition, lighting, style and all other details exactly the same. The icon must clearly communicate knight/protection, not the werewolf role. Preserve genuine background transparency. No text, no letters, no new pictogram."
+  },
+  {
+    "name": "role-seer",
+    "asset": "RoleSeer",
+    "prompt": "Use case: stylized-concept. Asset: a single individually hand-painted emblem for a premium Japanese werewolf game role card. Cohesive collectible-object illustration, antique champagne gold, warm ivory, near-black, deep crimson accents. Dark, elegant, restrained. Strong compact centered silhouette readable at small sizes, softly lit from upper left, broad masses with a few engraved details. Fill 80 percent of square canvas. Genuine transparent background. NO letters, no text, no tile, no border, no card layout, no generic outline pictogram, no emoji, no watermark. Subject: a luminous ivory crystal orb held by a small antique-gold crescent stand, a very subtle smoky swirl inside. Insight, mystery, a crafted object, no eye symbol.",
+    "sourceFile": "exec-3f6f85e3-569e-4999-909a-c88c49ad4e49.png"
+  },
+  {
+    "name": "role-medium",
+    "asset": "RoleMedium",
+    "prompt": "Use case: stylized-concept. Asset: a single individually hand-painted emblem for a premium Japanese werewolf game role card. Cohesive collectible-object illustration, antique champagne gold, warm ivory, near-black, deep crimson accents. Dark, elegant, restrained. Strong compact centered silhouette readable at small sizes, softly lit from upper left, broad masses with a few engraved details. Fill 80 percent of square canvas. Genuine transparent background. NO letters, no text, no tile, no border, no card layout, no generic outline pictogram, no emoji, no watermark. Subject: an antique-gold ceremonial spirit lantern with a soft ivory-blue flame suspended within. Quiet otherworldly atmosphere, no skulls, no gore.",
+    "sourceFile": "exec-6d1b8343-bef1-48c3-9e5d-4093d962080b.png"
+  },
+  {
+    "name": "role-madman",
+    "asset": "RoleMadman",
+    "prompt": "Use case: stylized-concept. Asset: a single individually hand-painted emblem for a premium Japanese werewolf game role card. Cohesive collectible-object illustration, antique champagne gold, warm ivory, near-black, deep crimson accents. Dark, elegant, restrained. Strong compact centered silhouette readable at small sizes, softly lit from upper left, broad masses with a few engraved details. Fill 80 percent of square canvas. Genuine transparent background. NO letters, no text, no tile, no border, no card layout, no generic outline pictogram, no emoji, no watermark. Subject: an asymmetric ivory theater mask with a subtle thin crack, a deep crimson ribbon and tiny antique-gold accents. Cunning and enigmatic, restrained, no lettering.",
+    "sourceFile": "exec-24a1c35e-4327-4802-942f-8747355fcd8f.png",
+    "previousSourceFile": "exec-febca9aa-259b-464f-a12e-b4a91d0f6292.png",
+    "revisionPrompt": "Edit target: this ivory-and-crimson madman role mask illustration. Keep its rich hand-painted finish, antique-gold floral ornament, deep crimson ribbon, thin crack, lighting and transparent background. Change the mask's silhouette and face to an unmistakably HUMAN theatrical masquerade mask: a rounded oval forehead, ordinary human cheeks and chin, modest human nose. Remove the pointed ear-like upper projection, any fox-like shape, and any animal features. It must NOT resemble a fox mask, wolf mask, cat, or animal. Elegant, enigmatic, slightly asymmetric human theater mask. No new text, no border, no background. Preserve transparency."
+  },
+  {
+    "name": "icon-device",
+    "asset": "IconDevice",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted physical smartphone icon for a Japanese dark-fantasy werewolf companion app. A compact midnight-black smartphone with a thin antique champagne-gold metal edge, a quiet blank ivory reflection on its dark screen, tiny deep crimson accent. Premium collectible-object illustration, front three-quarter view, broad simple silhouette readable at 28px. Fill 80 percent of square canvas. Genuine transparent background. No letters, no text, no tile, no border, no backdrop, no emoji, no generic outline pictogram, no watermark. Match a refined antique brass, ivory and midnight leather game icon set.",
+    "sourceFile": "exec-cd943d1b-56c4-4dd4-a4cb-394fbb1e257b.png"
+  },
+  {
+    "name": "icon-night",
+    "asset": "IconNight",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: an elegant sculpted aged-gold crescent moon, softly illuminated ivory inner edge. Quiet nocturnal mood.",
+    "sourceFile": "exec-bbfe48dd-24ad-4e0c-8743-7f8c58cdb8d2.png"
+  },
+  {
+    "name": "icon-day",
+    "asset": "IconDay",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: a crafted antique-gold sun medallion with short broad rays, ivory light and a little midnight horizon beneath it. Morning.",
+    "sourceFile": "exec-83249523-c127-4e2e-b3aa-fc2401b5d6aa.png"
+  },
+  {
+    "name": "icon-people",
+    "asset": "IconPeople",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: three small dignified ivory porcelain village bust figurines grouped together, midnight cloaks with simple gold edges. Participants, no distinct roles.",
+    "sourceFile": "exec-d927f303-aa50-4a58-a269-7e52e15084cd.png"
+  },
+  {
+    "name": "icon-lock",
+    "asset": "IconLock",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: one heavy old brass padlock with midnight enamel front and a small ivory keyhole, closed and secure. Confidential information.",
+    "sourceFile": "exec-e484366a-3ad0-4911-bccd-a365bc525ad3.png"
+  },
+  {
+    "name": "icon-vote",
+    "asset": "IconVote",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: a small midnight wooden ballot box with antique gold trim and one blank ivory ballot being inserted into the slot. Voting.",
+    "sourceFile": "exec-d4cbc5c5-2b63-4521-a17a-f2eb12dba441.png"
+  },
+  {
+    "name": "icon-speech",
+    "asset": "IconSpeech",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: a short ceremonial speaking staff of dark wood with an ivory feather and a single gold ring. A physical talking token.",
+    "sourceFile": "exec-6a45395c-9e03-4b8e-8868-d81cd39bfdd2.png"
+  },
+  {
+    "name": "icon-record",
+    "asset": "IconRecord",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: one partly unfurled ivory parchment scroll with dark wooden rollers and a gold clasp. Completely blank. Game records.",
+    "sourceFile": "exec-e33b0ca7-271a-4d79-9010-9ad307bd03a7.png"
+  },
+  {
+    "name": "icon-sound",
+    "asset": "IconSound",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: a small elegant bronze handbell with a midnight handle and gold rim, a crafted physical bell. Optional sound effects.",
+    "sourceFile": "exec-ff9c0251-80b0-49de-9e04-0a7cb4a52927.png"
+  },
+  {
+    "name": "icon-deck",
+    "asset": "IconDeck",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: three stacked midnight playing cards with simple antique-gold edges and a small ivory crescent on the back, slightly fanned. No text.",
+    "sourceFile": "exec-bd226ba5-afe3-49a9-87c7-8f115f4eaa3c.png"
+  },
+  {
+    "name": "icon-gm",
+    "asset": "IconGM",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: a small dark wooden game-master lectern with a blank ivory ledger and a gold key, carefully crafted. Game management.",
+    "sourceFile": "exec-ec709c10-4032-4056-a700-edb2b370ad2b.png"
+  },
+  {
+    "name": "icon-finish",
+    "asset": "IconFinish",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: a small antique-gold laurel victory wreath with a deep crimson ribbon at its base, no letters, no crown. Game conclusion.",
+    "sourceFile": "exec-9a4c8672-943b-488e-a37f-5d782a21d87c.png"
+  },
+  {
+    "name": "icon-notice",
+    "asset": "IconNotice",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted object icon for a Japanese dark-fantasy werewolf companion app. Not an app-store icon. Cohesive premium collectible-object illustration, antique champagne gold, warm ivory, near-black leather/steel, tiny deep crimson accent. Strong simple compact silhouette readable at 28px, broad masses, few engraved details. Soft upper-left light, front/three-quarter view. Fill 80% of square canvas. Genuine transparent background. NO letters, no writing, NO border, NO tile, no backdrop, no generic outline pictogram, no emoji, no watermark. Subject: a single little blank ivory notice sheet held by a tiny antique-gold pin, with a tiny crimson wax spot. Announcement.",
+    "sourceFile": "exec-0f6a22d4-a71b-48fb-9d9e-89fb18c02340.png"
+  },
+  {
+    "name": "icon-player",
+    "asset": "IconPlayer",
+    "prompt": "Use case: stylized-concept. Asset: ONE individually designed hand-painted neutral player-avatar object for a Japanese dark-fantasy social deduction companion. A single small ivory carved human bust game token on a dark circular wooden base, with a restrained antique champagne-gold rim and a tiny crimson accent at the base. Plain generic bust, no identifiable person, no face detail, no hood, no crown, no armor, no mask, no animals, NO role insignia. This token must not imply villager, wolf, GM or any role. Cohesive premium collectible-object illustration, broad clean silhouette readable at 24px, softly lit upper left. Fill 80% of a square canvas. Genuine transparent background, no text, no letters, no border, no tile, no backdrop, no emoji, no generic outline pictogram, no watermark.",
+    "sourceFile": "exec-873cc49e-caef-43b3-b8c3-b61ea0c1c053.png"
+  }
+]

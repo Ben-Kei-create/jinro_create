@@ -29,7 +29,7 @@ struct GameConfig: Codable, Equatable {
     var defenseSeconds = 5
     var firstAttack = false
     var firstSeer = true
-    var repeatGuard = true
+    var repeatGuard = false
     var voteOrder = false
     var speakOrder = false
     var total: Int { roles.values.reduce(0,+) }
@@ -52,7 +52,10 @@ struct Snapshot: Codable {
     let phase: String; let day: Int; let deadline: Double?; let paused: Bool; let pauseReason: String; let remaining: Double?
     let winner: String?; let lastVictim: String?; let players: [Player]; let myRole: String?; let infos: [String]; let wolfNames: [String]
     let messages: [Message]; let log: [GameEvent]; let candidates: [String]; let runoff: Int; let speakers: [String]; let order: [String]
+    let readyIDs:[String]?
     let nextVoter: String?
+    let nightReady: Bool?
+    let pendingNightNames: [String]
     let voted: Bool; let acted: Bool; let canAct: Bool; let canVote: Bool; let targets: [String]; let submittedVotes: Int; let neededVotes: Int; let closed: Bool
     var me: Player? { players.first { $0.id == meID } }
     var isOwner: Bool { ownerID == meID }
@@ -63,7 +66,33 @@ struct Snapshot: Codable {
 }
 struct APIEnvelope: Codable { var code: String?; var token: String?; var snapshot: Snapshot?; var closed: Bool?; var error: String? }
 struct Connection: Codable { var base: String; var code: String; var token: String }
-struct NoteEntry: Codable { var claim="未設定"; var suspicion="未設定"; var reason="" }
+/// Player-authored notes only. Never populated from secret role data.
+struct NoteEntry: Codable {
+    var claim="未設定"
+    var suspicion="未設定"
+    var reason=""
+    var roleGuess="未設定"
+    var judgment="未設定"
+    var judgmentSource=""
+    var voteIntent="未設定"
+    init() {}
+    mutating func migrateSourceToComment(){
+        guard !judgmentSource.isEmpty else{return}
+        reason += (reason.isEmpty ? "" : "\n")+"判定の出典："+judgmentSource
+        judgmentSource=""
+    }
+    enum CodingKeys:String,CodingKey {case claim,suspicion,reason,roleGuess,judgment,judgmentSource,voteIntent}
+    init(from decoder:Decoder)throws {
+        let c=try decoder.container(keyedBy:CodingKeys.self)
+        claim=try c.decodeIfPresent(String.self,forKey:.claim) ?? "未設定"
+        suspicion=try c.decodeIfPresent(String.self,forKey:.suspicion) ?? "未設定"
+        reason=try c.decodeIfPresent(String.self,forKey:.reason) ?? ""
+        roleGuess=try c.decodeIfPresent(String.self,forKey:.roleGuess) ?? "未設定"
+        judgment=try c.decodeIfPresent(String.self,forKey:.judgment) ?? "未設定"
+        judgmentSource=try c.decodeIfPresent(String.self,forKey:.judgmentSource) ?? ""
+        voteIntent=try c.decodeIfPresent(String.self,forKey:.voteIntent) ?? "未設定"
+    }
+}
 
 // Channel routing is UI convenience; the server independently enforces access.
 enum ChatRoute {
@@ -92,4 +121,26 @@ enum GameTab:Int,CaseIterable,Identifiable {
     var title:String {switch self{case .board:"進行";case .chat:"チャット";case .notes:"メモ";case .settings:"設定"}}
     var symbol:String {switch self{case .board:"hourglass";case .chat:"bubble.left.and.text.bubble.right";case .notes:"book.closed";case .settings:"gearshape"}}
     var selectedSymbol:String {switch self{case .board:"hourglass.tophalf.filled";case .chat:"bubble.left.and.text.bubble.right.fill";case .notes:"book.closed.fill";case .settings:"gearshape.fill"}}
+}
+
+struct TimeNotice:Identifiable {
+    let id=UUID()
+    let minutes:Int
+    let expiresAt:Date
+}
+/// Detect each threshold once per phase, without replaying old cues on every tick.
+struct ClockCueTracker {
+    private var phase=""
+    private var previous:Int?
+    private var shown:Set<Int>=[]
+    mutating func cue(key:String,seconds:Int,paused:Bool)->Int? {
+        if key != phase {phase=key;previous=nil;shown=[]}
+        guard !paused,seconds>0 else{return nil}
+        defer{previous=seconds}
+        // Crossing a threshold can also occur after a delayed timer / reconnect.
+        let crossed=[180,60].filter{limit in !shown.contains(limit) && seconds<=limit && (previous.map{$0>limit} ?? (seconds==limit))}
+        guard let limit=crossed.last else{return nil}
+        for t in [180,60] where seconds<=t {shown.insert(t)}
+        return limit/60
+    }
 }

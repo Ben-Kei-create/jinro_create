@@ -2,6 +2,8 @@ import SwiftUI
 
 struct SecretView:View {
     let personID:String
+    var onFinish:()->Void = {}
+    var onChat:()->Void = {}
     /// Villager's on-screen suspicion. Held in memory by GameScreen only.
     @Binding var suspicion:String
     @EnvironmentObject var store:GameStore
@@ -17,12 +19,13 @@ struct SecretView:View {
                 VStack(spacing:20){
                     if let s {
                         Text(s.name(personID))
-                            .font(.system(.title2,design:.serif).weight(.semibold))
+                            .font(NightType.heading(.title2,strong:true))
                             .tracking(1.5)
                         if revealed && scenePhase == .active {
                             if s.me?.gm==true{
                                 Panel{
                                     PanelTitle(title:"GM専用",symbol:"lock.shield.fill")
+                                    if s.phase=="night" && !s.pendingNightNames.isEmpty {Text("未入力："+s.pendingNightNames.joined(separator:"・")).font(.subheadline).foregroundStyle(NightTheme.gold)}
                                     VStack(spacing:0){
                                         let players=s.players.filter{!$0.gm}
                                         ForEach(players){p in
@@ -30,7 +33,7 @@ struct SecretView:View {
                                                 Text(p.name)
                                                 Spacer()
                                                 if let r=p.role.flatMap(Role.init(rawValue:)){
-                                                    Label(r.title,systemImage:r.symbol).font(.subheadline).foregroundStyle(r.color)
+                                                    NightLabel(r.title,systemImage:r.symbol).font(.subheadline).foregroundStyle(r.color)
                                                 }else{
                                                     Text("未配布").font(.subheadline).foregroundStyle(.secondary)
                                                 }
@@ -68,11 +71,11 @@ struct SecretView:View {
                                 Panel{
                                     PanelTitle(title:actionTitle(s),symbol:"moon.stars.fill")
                                     if s.acted{
-                                        Label("行動を受け付けました。",systemImage:"checkmark.circle.fill").foregroundStyle(NightTheme.gold)
+                                        NightLabel("行動を受け付けました。",systemImage:"checkmark.circle.fill").foregroundStyle(NightTheme.gold)
                                     }else{
                                         NightTargetList(players:s.players.filter{s.targets.contains($0.id)},selection:$target)
                                         if !target.isEmpty{Text("対象：\(s.name(target))").font(.title3.bold()).accessibilityAddTraits(.updatesFrequently)}
-                                        Button{confirm=true}label:{Text("この相手に決定").frame(maxWidth:.infinity)}.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).disabled(target.isEmpty)
+                                        Button{confirm=true}label:{Text("この相手に決定").frame(maxWidth:.infinity)}.buttonStyle(NightActionButtonStyle()).buttonBorderShape(.capsule).disabled(target.isEmpty)
                                     }
                                 }
                             }
@@ -80,28 +83,31 @@ struct SecretView:View {
                                 NightSuspicionView(s:s,chosen:$suspicion)
                             }
                             if !store.online && s.canVote{VotePanelLocal(s:s)}
-                            Button{revealed=false;dismiss()}label:{
-                                Label("隠して端末を渡す",systemImage:"eye.slash.fill").frame(maxWidth:.infinity).padding(.vertical,4)
-                            }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
+                            if store.online && s.myRole=="wolf" && s.phase=="night" {
+                                Button("人狼会議へ"){revealed=false;dismiss();onChat()}.buttonStyle(NightActionButtonStyle())
+                            }
+                            Button{revealed=false;onFinish();dismiss()}label:{
+                                NightLabel(store.online ? "隠して戻る" : "隠して次の人へ",systemImage:"eye.slash.fill").frame(maxWidth:.infinity).padding(.vertical,4)
+                            }.buttonStyle(NightActionButtonStyle()).buttonBorderShape(.capsule).controlSize(.large)
+                            .disabled(!s.paused && ((s.canAct && !s.acted) || (s.canVote && !s.voted)))
                         }else{
                             Panel{
-                                Image(systemName:"lock.shield.fill")
-                                    .font(.system(size:50,weight:.ultraLight))
+                                ThemedIcon(name:"lock.shield.fill",size:64)
                                     .foregroundStyle(NightTheme.gold)
                                     .shadow(color:NightTheme.gold.opacity(0.25),radius:16)
                                     .frame(maxWidth:.infinity)
                                     .padding(.top,8)
                                 Text("\(s.name(personID))さん本人ですか？")
-                                    .font(.system(.headline,design:.serif))
+                                    .font(NightType.heading(.headline))
                                     .frame(maxWidth:.infinity)
                                 Text("周囲に画面を見せずに開いてください。")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .frame(maxWidth:.infinity)
                                 Button{revealed=true}label:{
-                                    Text("本人の情報を表示").frame(maxWidth:.infinity).padding(.vertical,4)
+                                    Text("私は"+s.name(personID)+"です").frame(maxWidth:.infinity).padding(.vertical,4)
                                 }
-                                .buttonStyle(.borderedProminent)
+                                .buttonStyle(NightActionButtonStyle())
                                 .buttonBorderShape(.capsule)
                                 .padding(.top,4)
                             }
@@ -118,7 +124,8 @@ struct SecretView:View {
         }
         .confirmationDialog(s.map{"\($0.name(target))を対象にしますか？"} ?? "確認",isPresented:$confirm,titleVisibility:.visible){Button("確定する"){store.send("night",target:target,as:store.online ? nil : personID);target=""};Button("キャンセル",role:.cancel){}}
         .onChange(of:scenePhase){_,p in if p != .active{revealed=false;confirm=false}}
-        .onChange(of:store.snapshot?.phase){_,_ in target="";confirm=false}
+        .gameTimeAnnouncement()
+        .onChange(of:store.snapshot?.phase){_,_ in target="";confirm=false;revealed=false}
     }
     private func actionTitle(_ s:Snapshot)->String {switch s.myRole{case "seer":"占う相手を選ぶ";case "knight":"護衛する相手を選ぶ";default:"襲撃する相手を選ぶ"}}
 }
@@ -131,11 +138,11 @@ struct VotePanelLocal:View {
         Panel{
             PanelTitle(title:"投票",symbol:"checkmark.seal.fill")
             if s.voted{
-                Label("投票済みです。",systemImage:"checkmark.circle.fill").foregroundStyle(NightTheme.gold)
+                NightLabel("投票済みです。",systemImage:"checkmark.circle.fill").foregroundStyle(NightTheme.gold)
             }else{
                 Picker("投票先",selection:$target){Text("選んでください").tag("");ForEach(s.players.filter{s.targets.contains($0.id)}){Text($0.name).tag($0.id)}}
-                if !target.isEmpty{Text("投票先：\(s.name(target))").font(.system(.headline,design:.serif)).foregroundStyle(NightTheme.gold)}
-                Button{confirm=true}label:{Text("投票を確定").frame(maxWidth:.infinity)}.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).disabled(target.isEmpty)
+                if !target.isEmpty{Text("投票先：\(s.name(target))").font(NightType.heading(.headline)).foregroundStyle(NightTheme.gold)}
+                Button{confirm=true}label:{Text("投票を確定").frame(maxWidth:.infinity)}.buttonStyle(NightActionButtonStyle()).buttonBorderShape(.capsule).disabled(target.isEmpty)
             }
         }
         .confirmationDialog("\(s.name(target))に投票しますか？",isPresented:$confirm,titleVisibility:.visible){Button("確定"){store.send("vote",target:target,as:s.meID);target=""};Button("キャンセル",role:.cancel){}}
@@ -184,11 +191,10 @@ struct ChatView:View {
                             let visible=s.messages.filter{$0.channel==channel && (channel != "gm" || s.me?.gm != true || $0.sender==target || $0.to==target)}
                             if visible.isEmpty{
                                 VStack(spacing:12){
-                                    Image(systemName:"bubble.left.and.text.bubble.right")
-                                        .font(.system(size:38,weight:.ultraLight))
+                                    ThemedIcon(name:"bubble.left.and.text.bubble.right",size:52)
                                         .foregroundStyle(NightTheme.gold.opacity(0.65))
                                     Text("まだメッセージはありません")
-                                        .font(.system(.subheadline,design:.serif))
+                                        .font(NightType.heading(.subheadline))
                                         .foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth:.infinity)
@@ -202,7 +208,7 @@ struct ChatView:View {
                 }
 
                 if !canSend{
-                    Label(
+                    NightLabel(
                         channel=="wolves" ? (s.me?.alive==false ? "脱落後は閲覧のみです。" : "人狼会議への送信は夜のみです。") : "夜・脱落後は全体に送信できません。",
                         systemImage:"lock"
                     )
@@ -220,7 +226,7 @@ struct ChatView:View {
                                 ForEach(quickReplies,id:\.self){phrase in
                                     Button(phrase){store.error=nil;store.send("chat",text:phrase,channel:"wolves")}
                                         .font(.subheadline)
-                                        .buttonStyle(.bordered)
+                                        .buttonStyle(NightActionButtonStyle(secondary:true))
                                         .buttonBorderShape(.capsule)
                                         .disabled(!canSend||store.busy)
                                 }
@@ -240,7 +246,7 @@ struct ChatView:View {
                         pendingDraftKey=draftKey
                         store.send("chat",target:target.isEmpty ? nil : target,text:text,channel:channel)
                     }label:{
-                        Image(systemName:"arrow.up.circle.fill")
+                        ThemedIcon(name:"arrow.up.circle.fill")
                             .font(.system(size:34))
                             .accessibilityLabel("送信")
                     }
@@ -251,7 +257,7 @@ struct ChatView:View {
                 .overlay(alignment:.top){Divider().opacity(0.35)}
             }else{
                 // Shared single-device mode never shows chat; GameScreen hides the tab. Kept as a safe fallback.
-                ContentUnavailableView("1台モードではチャットを使いません",systemImage:"bubble.left",description:Text("会話は対面で行ってください。"))
+                ContentUnavailableView{NightLabel("1台モードではチャットを使いません",systemImage:"bubble.left")}description:{Text("会話は対面で行ってください。")}
             }
         }
         .background{SceneBackground(phase:s.phase,kind:.hall,dim:0.74)}
@@ -284,74 +290,96 @@ struct ChatBubble:View {
         }.accessibilityElement(children:.combine)
     }
 }
+/// A compact worksheet. Names stay fixed; every comment is edited in place.
 struct NotesView:View {
     let s:Snapshot
     @AppStorage private var text:String
     @AppStorage private var rowsData:Data
     @State private var rows:[String:NoteEntry]=[:]
+    @FocusState private var focusedComment:String?
+    private let rowHeight:CGFloat=56
     init(s:Snapshot){self.s=s;let suffix=s.code+"."+(s.code.hasPrefix("LOCAL-") ? "shared" : s.meID);_text=AppStorage(wrappedValue:"","notes."+suffix);_rowsData=AppStorage(wrappedValue:Data(),"rows."+suffix)}
+    private var players:[Player]{s.players.filter{!$0.gm}}
     var body:some View{
-        Form{
-            Section{
-                HStack(spacing:8){
-                    Image(systemName:"lock.fill").font(.caption).foregroundStyle(NightTheme.gold)
-                    Text(s.code.hasPrefix("LOCAL-") ? "この端末を使う全員に見えるメモです" : "この端末だけのメモです。送信・共有されません。").font(.caption).foregroundStyle(.secondary)
-                }
-            }.listRowBackground(NightTheme.panel.opacity(0.42))
-            Section{
-                TextEditor(text:$text)
-                    .scrollContentBackground(.hidden)
-                    .font(.system(.body,design:.serif))
-                    .lineSpacing(6)
-                    .frame(minHeight:180)
-                    .overlay(alignment:.topLeading){
-                        if text.isEmpty{
-                            Text("発言・占い結果・気になる点…")
-                                .font(.system(.body,design:.serif))
-                                .foregroundStyle(.tertiary)
-                                .padding(.top,8).padding(.leading,5)
-                                .allowsHitTesting(false)
-                        }
-                    }
-            }header:{
-                Label("自由メモ",systemImage:"pencil.line").foregroundStyle(NightTheme.gold)
-            }.listRowBackground(NightTheme.panel.opacity(0.72))
-            Section{
-                ForEach(s.players.filter{!$0.gm}){p in
-                    let entry=rows[p.id]
-                    DisclosureGroup{
-                        Picker("役職CO",selection:binding(p.id,\.claim)){Text("未設定").tag("未設定");ForEach(Role.allCases){Text($0.title).tag($0.title)}}
-                        Picker("印象",selection:binding(p.id,\.suspicion)){ForEach(["未設定","人間寄り","保留","人狼寄り"],id:\.self){Text($0)}}
-                        TextField("根拠・発言",text:binding(p.id,\.reason),axis:.vertical).lineLimit(2...6)
-                    }label:{
-                        HStack(spacing:10){
-                            Circle().fill(impressionColor(entry?.suspicion)).frame(width:8,height:8)
-                            Text(p.name).foregroundStyle(p.alive ? .primary : .secondary)
-                            if !p.alive{Text("脱落").font(.caption2).foregroundStyle(.secondary)}
-                            Spacer()
-                            if let claim=entry?.claim,claim != "未設定"{
-                                Text(claim).font(.caption2.weight(.medium))
-                                    .padding(.horizontal,8).padding(.vertical,3)
-                                    .background(NightTheme.gold.opacity(0.16),in:Capsule())
-                                    .foregroundStyle(NightTheme.gold)
-                            }else{
-                                Text("未設定").font(.caption).foregroundStyle(.secondary)
+        GeometryReader{geometry in
+            let commentWidth:CGFloat=geometry.size.width>600 ? max(180,geometry.size.width-32-496) : 240
+            ScrollView{
+                VStack(alignment:.leading,spacing:10){
+                    HStack(spacing:6){
+                        ThemedIcon(name:"lock.fill",size:18)
+                        Text(s.code.hasPrefix("LOCAL-") ? "この端末を使う全員に見えます" : "自分の端末だけに保存")
+                        Spacer()
+                        Text("横にスワイプ →")
+                    }.font(.caption2).foregroundStyle(.secondary)
+                    HStack(alignment:.top,spacing:0){
+                        VStack(spacing:0){
+                            Text("参加者").font(.caption.weight(.medium)).foregroundStyle(NightTheme.gold).frame(width:88,height:36,alignment:.leading)
+                            ForEach(players){p in
+                                VStack(alignment:.leading,spacing:2){
+                                    Text(p.name).font(.subheadline.weight(.medium)).lineLimit(2)
+                                    if !p.alive{Text("脱落").font(.caption2).foregroundStyle(.secondary)}
+                                }.frame(width:80,height:rowHeight,alignment:.leading).padding(.trailing,8)
+                                    .background(NightTheme.panel.opacity(0.94))
+                                    .overlay(alignment:.bottom){Divider().opacity(0.3)}
                             }
-                        }
-                    }
-                }
-            }header:{
-                Label("参加者ごとの整理",systemImage:"person.text.rectangle").foregroundStyle(NightTheme.gold)
-            }footer:{
-                Text("印象の色：金＝人間寄り、赤＝人狼寄り、灰＝保留・未設定")
-            }.listRowBackground(NightTheme.panel.opacity(0.72))
+                        }.padding(.leading,8).background(NightTheme.panel.opacity(0.95)).zIndex(1)
+                        ScrollView(.horizontal){
+                            VStack(spacing:0){
+                                HStack(spacing:0){
+                                    heading("役職予想",80);heading("怪しさ",88);heading("CO",80)
+                                    heading("受けた判定",88);heading("投票候補",72);heading("コメント",commentWidth)
+                                }.frame(height:36).background(NightTheme.panel)
+                                ForEach(players){p in
+                                    HStack(spacing:0){
+                                        cellMenu(p.id,\.roleGuess,options:["未設定"]+Role.allCases.map(\.title),width:80,label:"役職予想")
+                                        cellMenu(p.id,\.suspicion,options:["未設定","人間寄り","保留","人狼寄り"],width:88,label:"怪しさ",color:impressionColor(rows[p.id]?.suspicion))
+                                        cellMenu(p.id,\.claim,options:["未設定"]+Role.allCases.map(\.title),width:80,label:"CO")
+                                        cellMenu(p.id,\.judgment,options:["未設定","人間","人狼","判定が割れた"],width:88,label:"受けた判定")
+                                        cellMenu(p.id,\.voteIntent,options:["未設定","候補","保留","対象外"],width:72,label:"投票候補")
+                                        TextField("発言・根拠・判定の出典",text:binding(p.id,\.reason),axis:.vertical)
+                                            .font(NightType.ui(.subheadline)).lineLimit(2).textFieldStyle(.plain)
+                                            .focused($focusedComment,equals:p.id)
+                                            .padding(.horizontal,10).frame(width:commentWidth,height:rowHeight)
+                                            .background(focusedComment==p.id ? NightTheme.gold.opacity(0.12) : .white.opacity(0.025))
+                                            .overlay(alignment:.leading){Divider().opacity(0.3)}
+                                            .accessibilityLabel(p.name+"のコメント")
+                                    }.background(NightTheme.panel.opacity(0.76))
+                                        .overlay(alignment:.bottom){Divider().opacity(0.3)}
+                                }
+                            }
+                        }.scrollIndicators(.visible)
+                    }.clipShape(RoundedRectangle(cornerRadius:12))
+                        .overlay(RoundedRectangle(cornerRadius:12).stroke(NightTheme.gold.opacity(0.18),lineWidth:0.8))
+                    Text("予想や会話の記録です。秘密の役職・結果とは連動しません。")
+                        .font(.caption2).foregroundStyle(.secondary)
+                    Text("全体のコメント").font(NightType.heading(.subheadline)).foregroundStyle(NightTheme.gold)
+                    TextField("全体の気づきを書く",text:$text,axis:.vertical)
+                        .font(NightType.ui(.body)).lineLimit(2...6).padding(12)
+                        .background(NightTheme.panel.opacity(0.8),in:RoundedRectangle(cornerRadius:12))
+                }.padding(.horizontal,12).padding(.vertical,10)
+            }.scrollDismissesKeyboard(.interactively)
         }
-        .scrollContentBackground(.hidden)
         .background{SceneBackground(phase:"night",kind:.notes,dim:0.48)}
-        .navigationTitle("メモ")
-        .navigationBarTitleDisplayModeCompat()
-        .onAppear{rows=(try? JSONDecoder().decode([String:NoteEntry].self,from:rowsData)) ?? [:]}
+        .navigationTitle("メモ").navigationBarTitleDisplayModeCompat()
+        .onAppear{
+            rows=(try? JSONDecoder().decode([String:NoteEntry].self,from:rowsData)) ?? [:]
+            for id in Array(rows.keys){rows[id]?.migrateSourceToComment()}
+            rowsData=(try? JSONEncoder().encode(rows)) ?? Data()
+        }
+        .toolbar{ToolbarItemGroup(placement:.keyboard){Spacer();Button("入力を終える"){focusedComment=nil}}}
     }
-    private func impressionColor(_ v:String?)->Color {switch v{case "人間寄り":NightTheme.gold;case "人狼寄り":NightTheme.red;default:.gray.opacity(0.5)}}
+    private func heading(_ title:String,_ width:CGFloat)->some View {Text(title).font(.caption.weight(.medium)).foregroundStyle(NightTheme.gold).frame(width:width)}
+    private func cellMenu(_ id:String,_ keyPath:WritableKeyPath<NoteEntry,String>,options:[String],width:CGFloat,label:String,color:Color=NightTheme.gold)->some View {
+        let value=binding(id,keyPath)
+        return Menu{
+            Picker(label,selection:value){ForEach(options,id:\.self){Text($0).tag($0)}}
+        }label:{
+            Text(value.wrappedValue=="未設定" ? "選ぶ" : value.wrappedValue)
+                .font(.subheadline).foregroundStyle(value.wrappedValue=="未設定" ? .secondary : color)
+                .frame(width:width,height:rowHeight).contentShape(Rectangle())
+                .overlay(alignment:.leading){Divider().opacity(0.25)}
+        }.buttonStyle(.plain).accessibilityLabel(s.name(id)+"の"+label).accessibilityValue(value.wrappedValue)
+    }
+    private func impressionColor(_ v:String?)->Color {switch v{case "人間寄り":NightTheme.gold;case "人狼寄り":NightTheme.red;default:.gray}}
     private func binding(_ id:String,_ keyPath:WritableKeyPath<NoteEntry,String>)->Binding<String>{Binding(get:{(rows[id] ?? NoteEntry())[keyPath:keyPath]},set:{value in var n=rows[id] ?? NoteEntry();n[keyPath:keyPath]=value;rows[id]=n;rowsData=(try? JSONEncoder().encode(rows)) ?? Data()})}
 }

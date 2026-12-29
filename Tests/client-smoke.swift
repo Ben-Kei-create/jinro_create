@@ -20,6 +20,11 @@ import Foundation
         stores[1].send("chat",text:"全体メッセージ",channel:"public");try await wait(stores[1]);owner.reconnect();try await wait(owner);precondition(owner.snapshot!.messages.last?.text=="全体メッセージ")
         owner.control("start");try await wait(owner)
         for s in stores {s.reconnect();try await wait(s);precondition(s.snapshot!.phase=="night");precondition(s.snapshot!.players.allSatisfy{$0.role==nil})}
+        stores[1].send("ready");try await wait(stores[1])
+        owner.reconnect();try await wait(owner)
+        precondition(owner.snapshot!.readyIDs?.contains(stores[1].snapshot!.meID)==true)
+        stores[1].send("unready");try await wait(stores[1])
+        precondition(stores[1].snapshot!.readyIDs?.isEmpty==true)
         let seer=stores.first{$0.snapshot?.myRole=="seer"}!,madman=stores.first{$0.snapshot?.myRole=="madman"}!,wolf=stores.first{$0.snapshot?.myRole=="wolf"}!
         seer.send("night",target:madman.snapshot!.meID);try await wait(seer);precondition(seer.snapshot!.infos.last?.hasSuffix("人間")==true)
         wolf.send("chat",text:"人狼だけの会議",channel:"wolves");try await wait(wolf)

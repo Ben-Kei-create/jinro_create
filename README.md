@@ -36,7 +36,7 @@ GMなしでも配布・能力処理・集計・勝敗判定を自動で行いま
 | 投票 | 90秒 |
 | 最終弁明 | 候補者ごとに5秒 |
 | 初夜 | 襲撃なし・占いあり |
-| 護衛 | 自分は不可・連続護衛あり |
+| 護衛 | 自分は不可・連続護衛なし（変更可） |
 | 発言順・投票順 | オフ（開始前にオンにできる） |
 | 効果音 | オフ（設定で襲撃時のみオンにできる） |
 
@@ -78,10 +78,10 @@ GMなしでも配布・能力処理・集計・勝敗判定を自動で行いま
 - Bundle Identifier：`com.fumiakimogi.JinroNoYakai`（iOS / Macで整合）
 - 元のXcode形式 `project.xcproj` を維持。外部パッケージ依存なし。
 - 共通ルール：`Jinro/Resources/engine.js`。Apple側はJavaScriptCore、サーバー側はNode標準機能で実行。Android / Windowsは今後、同じAPIとルールを利用できますが、クライアント実装は未着手。
-- `origin`：`https://github.com/Ben-Kei-create/jinro_create.git`、ブランチ：`main`。push・公開は実行していません。
+- `origin`：`https://github.com/Ben-Kei-create/jinro_create.git`、ブランチ：`main`。
 - `.gitignore`で個人用Xcode設定、生成物、サーバー実データ、環境変数ファイルを除外。
 
-公開候補は `Jinro/`, `Jinro.xcodeproj/project.xcproj`, `Jinro.xcodeproj/project.xcworkspace/contents.xcworkspacedata`, `Configuration/`, `Server/server.js`, `Tests/`, `Documentation/`, `README.md`, `.gitignore`, 元アイコンです。個人用Team IDや公開したくないメタデータをレビューしてから、必要なファイルだけ `git add` → `git diff --cached` → `git commit` → **承認後に** `git push -u origin main` とします。まだステージ・コミット・pushしていません。
+リポジトリに含めるのは `Jinro/`, `Jinro.xcodeproj/project.xcproj`, `Jinro.xcodeproj/project.xcworkspace/contents.xcworkspacedata`, `Configuration/`, `Server/server.js`, `Tests/`, `Documentation/`, `README.md`, `.gitignore`, 元アイコンです。
 
 ## 夜の操作とチャット
 
@@ -94,3 +94,17 @@ GMなしでも配布・能力処理・集計・勝敗判定を自動で行いま
 1台モードではチャットとこの村人向け選択画面は提供しません。端末を回して役職・夜の能力・投票を操作します。
 
 夜はどちらの陣営にも短い操作と記録の機会を設け、長文を打つ様子から推測されにくくする設計です。ただし操作時間・画面の覗き見・画面共有による推測を完全には防げません。
+
+## 最初の夜が00:00になった場合
+
+初期設定では、初夜に必要なのは占い師の占いです。未入力なら時間切れ後も勝手に行動を破棄せず待機します。全員が順に自分の名前から秘密画面を開き、必要な操作を確定してください。時間経過後に入力がそろえば、自動で朝になります。村人の疑い先選択・メモ・人狼会議の発言は、この待機条件には含めません。
+
+画面上部と進行の先頭に「入力待ち」と確認手順を表示します。誰が未入力か・入力がそろったかはGMだけが確認でき、通常の参加者には配信しません。続けられない場合は作成者が確認のうえ「未入力のまま締め切る」を使えます。
+
+## 新しい画面の使い方
+
+起動後は「スタート」から端末方式を選び、人数・配役・時間・名前を設定します。進行中のセッションはホームの「進行中のゲームに戻る」から再開できます。1台では案内に出た名前の本人が確認してから役職を開き、隠して端末を渡します。
+
+メモは参加者別の表です。名前を左に残して右へスクロールでき、コメントはセルをタップして直接編集します。複数端末の「待機室」では、そのフェーズの操作を終えた本人が完了を報告できます。能力の使用状況や秘密の投票先は表示しません。
+
+起動演出は設定で停止でき、表示中のスキップも可能です。

@@ -2,17 +2,23 @@ import SwiftUI
 
 struct GameScreen:View {
     let s:Snapshot
+    var onHome:()->Void = {}
     @EnvironmentObject var store:GameStore
     @State private var secret=false
     @State private var selectedPerson=""
     @State private var confirmation=""
     @State private var tab:GameTab = .board
     @State private var scenario=false
+    @State private var waitingRoom=false
+    @State private var returnToWaiting=false
+    @State private var phaseGuide=true
+    @State private var guidedRound=false
+    @State private var visited:Set<String>=[]
     /// Villager's night suspicion. Memory only; cleared whenever the day or phase changes.
     @State private var suspicion=""
     var body:some View{
         VStack(spacing:0){
-            PhaseBanner(s:s)
+            PhaseBanner(s:s,onHome:onHome)
             Group {
                 switch tab {
                 case .chat where store.online: NavigationStack{ChatView(s:s)}
@@ -25,10 +31,24 @@ struct GameScreen:View {
         }
         .background{SceneBackground(phase:s.phase,dim:0.82)}
         .onChange(of:store.online,initial:true){_,online in if !ScreenRules.tabs(online:online).contains(tab){tab = .board}}
-        .onChange(of:s.day){_,_ in suspicion=""}
-        .onChange(of:s.phase){_,_ in suspicion=""}
-        .sheet(isPresented:$secret){SecretView(personID:selectedPerson,suspicion:$suspicion).environmentObject(store).preferredColorScheme(.dark).safeAreaInset(edge:.bottom){AdBar()}}
-        .sheet(isPresented:$scenario){ScenarioView(s:s).environmentObject(store).safeAreaInset(edge:.bottom){AdBar()}}
+        .onChange(of:s.day){_,_ in suspicion="";visited=[];phaseGuide=true;secret=false;tab = .board}
+        .onChange(of:s.phase){_,_ in suspicion="";visited=[];phaseGuide=true;secret=false;scenario=false;waitingRoom=false;returnToWaiting=false;tab = .board}
+        .onChange(of:s.runoff){_,_ in visited=[];phaseGuide=true;secret=false;tab = .board}
+        .onChange(of:timeUp){_,up in if up && s.phase=="night" {phaseGuide=true;tab = .board}}
+        .sheet(isPresented:$secret,onDismiss:{if guidedRound{phaseGuide=true;guidedRound=false};if returnToWaiting{returnToWaiting=false;waitingRoom=true}}){SecretView(personID:selectedPerson,onFinish:{visited.insert(selectedPerson);if store.online{returnToWaiting=true}},onChat:{guidedRound=false;phaseGuide=false;tab = .chat},suspicion:$suspicion).environmentObject(store).preferredColorScheme(.dark).safeAreaInset(edge:.bottom){AdBar()}.gameTimeAnnouncement()}
+        .sheet(isPresented:$waitingRoom){SessionWaitingRoom(s:s).environmentObject(store).safeAreaInset(edge:.bottom){AdBar()}.gameTimeAnnouncement()}
+        .sheet(isPresented:$scenario){ScenarioView(s:s).environmentObject(store).safeAreaInset(edge:.bottom){AdBar()}.gameTimeAnnouncement()}
+        .overlay {
+            if phaseGuide && s.phase != "lobby" && !s.paused {
+                PhaseInstructionScreen(s:s,online:store.online,next:nextTurn,roundComplete:nextTurn==nil,open:{
+                    phaseGuide=false
+                    if !store.online,let p=nextTurn {selectedPerson=p.id;guidedRound=true;secret=true}
+                    else if s.phase=="night" {selectedPerson=s.meID;secret=true}
+                    else {tab = .board}
+                },close:{phaseGuide=false;tab = .board})
+            }
+        }
+        .gameTimeAnnouncement()
         .confirmationDialog("この操作を行いますか？",isPresented:Binding(get:{!confirmation.isEmpty},set:{if !$0{confirmation=""}}),titleVisibility:.visible){
             if confirmation=="force"{Button("未入力を棄権・行動なしとして進む",role:.destructive){store.control("force");confirmation=""}}
             if confirmation=="close"{Button("全員のセッションを終了",role:.destructive){store.control("close");confirmation=""}}
@@ -36,8 +56,25 @@ struct GameScreen:View {
             if confirmation=="resume"{Button("不在者の席を残して再開"){store.control("resume");confirmation=""}}
             Button("キャンセル",role:.cancel){confirmation=""}
         }
-        .overlay{if store.attackNotice {ZStack{NightTheme.background.ignoresSafeArea();LinearGradient(colors:[NightTheme.red.opacity(0.65),.clear],startPoint:.top,endPoint:.bottom).ignoresSafeArea();VStack(spacing:24){Image(systemName:"pawprint.fill").font(.system(size:80)).foregroundStyle(.red.opacity(0.7));Text("襲撃されました").font(.system(size:34,weight:.medium,design:.serif)).tracking(3);Text("以後は会話や投票に参加せず、\nゲームを見守ってください。").multilineTextAlignment(.center).foregroundStyle(.secondary);Button("確認しました"){store.attackNotice=false}.buttonStyle(.borderedProminent).buttonBorderShape(.capsule)}}}}
+        .overlay{if store.attackNotice {ZStack{NightTheme.background.ignoresSafeArea();LinearGradient(colors:[NightTheme.red.opacity(0.65),.clear],startPoint:.top,endPoint:.bottom).ignoresSafeArea();VStack(spacing:24){ThemedIcon(name:"pawprint.fill").font(.system(size:80)).foregroundStyle(.red.opacity(0.7));Text("襲撃されました").font(NightType.display(34)).tracking(3);Text("以後は会話や投票に参加せず、\nゲームを見守ってください。").multilineTextAlignment(.center).foregroundStyle(.secondary);Button("確認しました"){store.attackNotice=false}.buttonStyle(NightActionButtonStyle()).buttonBorderShape(.capsule)}}}}
     }
+    private var nextTurn:Player? {
+        s.players.first{!$0.gm && !$0.left && $0.alive && !visited.contains($0.id) && (s.phase != "vote" || !s.candidates.contains($0.id))}
+    }
+    private var nightInputGuide:some View {
+        Button{visited=[];phaseGuide=true}label:{
+            HStack(spacing:12){
+                ThemedIcon(name:"moon.stars",size:36)
+                VStack(alignment:.leading,spacing:5){
+                    Text(timeUp ? "夜の入力を確認する" : "夜の画面へ").font(NightType.heading(.headline))
+                    Text(store.online ? "自分の操作を開く" : "端末を順番に渡す").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                ThemedIcon(name:"chevron.right")
+            }.padding(18).background(NightTheme.panel,in:RoundedRectangle(cornerRadius:18))
+        }.buttonStyle(.plain)
+    }
+
     private var board:some View{
         ScrollView{VStack(alignment:.leading,spacing:16){
             if s.paused{
@@ -47,8 +84,8 @@ struct GameScreen:View {
                     Text("席と役職は保持されています。復帰すると同じゲームを再開します。").font(.caption).foregroundStyle(.secondary)
                     if s.isOwner || !store.online{
                         HStack(spacing:10){
-                            Button("相談して継続する"){confirmation="resume"}.buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-                            Button("ゲームを終了",role:.destructive){confirmation="close"}.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                            Button("相談して継続する"){confirmation="resume"}.buttonStyle(NightActionButtonStyle()).buttonBorderShape(.capsule)
+                            Button("ゲームを終了",role:.destructive){confirmation="close"}.buttonStyle(NightActionButtonStyle(secondary:true)).buttonBorderShape(.capsule)
                         }
                     }
                 }
@@ -88,22 +125,22 @@ struct GameScreen:View {
                         .tint(NightTheme.gold)
                     if store.online{
                         ShareLink(item:s.code){
-                            Label("コード \(s.code) を共有",systemImage:"square.and.arrow.up")
+                            NightLabel("コード \(s.code) を共有",systemImage:"square.and.arrow.up")
                                 .frame(maxWidth:.infinity)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(NightActionButtonStyle(secondary:true))
                         .buttonBorderShape(.capsule)
                     }
                     if s.isOwner || !store.online{
                         Button{store.control("start")}label:{
-                            Label("役職を配って開始",systemImage:"sparkles").font(.headline).frame(maxWidth:.infinity).padding(.vertical,4)
+                            NightLabel("役職を配って開始",systemImage:"sparkles").font(.headline).frame(maxWidth:.infinity).padding(.vertical,4)
                         }
-                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
+                        .buttonStyle(NightActionButtonStyle()).buttonBorderShape(.capsule).controlSize(.large)
                         .disabled(joined != s.config.count)
                         if !store.online && s.config.gm{
                             Button{scenario=true}label:{
-                                Label("途中の状態から開始",systemImage:"clock.arrow.trianglehead.counterclockwise.rotate.90").frame(maxWidth:.infinity)
-                            }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                                NightLabel("途中の状態から開始",systemImage:"clock.arrow.trianglehead.counterclockwise.rotate.90").frame(maxWidth:.infinity)
+                            }.buttonStyle(NightActionButtonStyle(secondary:true)).buttonBorderShape(.capsule)
                         }
                     }
                 }
@@ -111,25 +148,27 @@ struct GameScreen:View {
                 Panel{
                     PanelTitle(title:"決着",symbol:"flag.checkered")
                     Text(s.winner.map{$0+"の勝利"} ?? "ゲーム終了")
-                        .font(.system(size:30,weight:.medium,design:.serif))
+                        .font(NightType.display(30))
                         .tracking(2)
                         .foregroundStyle(s.winner == "人狼陣営" ? NightTheme.red : NightTheme.gold)
                     Text("全員の役職を公開しました。参加者一覧から確認できます。").font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             else {
+                if s.phase=="night" && !s.paused{nightInputGuide}
                 if store.online {
+                    Button{waitingRoom=true}label:{NightLabel("待機室・みんなの完了状況",systemImage:"person.3").frame(maxWidth:.infinity)}.buttonStyle(NightActionButtonStyle(secondary:true))
                     Button{selectedPerson=s.meID;secret=true}label:{
                         HStack(spacing:10){
-                            Image(systemName:"lock.shield.fill")
+                            ThemedIcon(name:"lock.shield.fill")
                             Text(s.me?.gm==true ? "GM情報を確認" : "役職・夜の行動")
                             Spacer()
-                            Image(systemName:"chevron.right").font(.caption.weight(.semibold)).opacity(0.75)
+                            ThemedIcon(name:"chevron.right").font(.caption.weight(.semibold)).opacity(0.75)
                         }
                         .font(.headline)
                         .padding(.horizontal,18).padding(.vertical,14)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(NightActionButtonStyle())
                     .buttonBorderShape(.capsule)
                     .shadow(color:NightTheme.gold.opacity(0.22),radius:12,x:0,y:4)
                 }
@@ -142,7 +181,7 @@ struct GameScreen:View {
                             ForEach(visiblePlayers){p in
                                 Button{selectedPerson=p.id;secret=true}label:{
                                     HStack(spacing:12){
-                                        Text(String(p.name.prefix(1)))
+                                        ThemedIcon(name:"player.avatar",size:30)
                                             .font(.subheadline.weight(.medium))
                                             .foregroundStyle(NightTheme.gold)
                                             .frame(width:32,height:32)
@@ -150,8 +189,8 @@ struct GameScreen:View {
                                         Text(p.name).font(.body)
                                         if p.gm{Text("GM").font(.caption2.weight(.medium)).padding(.horizontal,6).padding(.vertical,2).background(.white.opacity(0.08),in:Capsule()).foregroundStyle(.secondary)}
                                         Spacer()
-                                        Image(systemName:"lock").font(.caption).foregroundStyle(.secondary)
-                                        Image(systemName:"chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                                        ThemedIcon(name:"lock").font(.caption).foregroundStyle(.secondary)
+                                        ThemedIcon(name:"chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                                     }.padding(.vertical,9).contentShape(Rectangle())
                                 }.buttonStyle(.plain)
                                 if p.id != visiblePlayers.last?.id{Divider().opacity(0.28)}
@@ -163,21 +202,8 @@ struct GameScreen:View {
                     Panel{
                         PanelTitle(title:"朝になりました",symbol:"sun.horizon.fill")
                         Text(s.lastVictim.map{s.name($0)+"が襲撃されました。"} ?? "犠牲者はいません。")
-                            .font(.system(.title3,design:.serif))
+                            .font(NightType.heading(.title3))
                             .foregroundStyle(s.lastVictim != nil ? NightTheme.red : NightTheme.gold)
-                    }
-                }
-                // Same wording for every role: abilities and the villager's private pick both live behind the lock screen.
-                if s.phase=="night" {
-                    Panel{
-                        PanelTitle(title:"夜の行動",symbol:"moon.stars.fill")
-                        Text(store.online ? "「役職・夜の行動」を開き、画面を見せずに操作してください。入力がそろうと、残り時間の終了時に朝になります。" : "画面を見せずに行動を入力してください。入力がそろうと、残り時間の終了時に朝になります。")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        // Time is up but required night inputs are missing. The rule (wait for input) is unchanged;
-                        // the message names no role and no count so it cannot reveal who holds an ability.
-                        if timeUp{
-                            TimeUpNotice(text:store.online ? "時間になりました。夜の入力がそろうまで朝へ進みません。全員、「役職・夜の行動」を開いて未確定がないか確認してください。" : "時間になりました。夜の入力がそろうまで朝へ進みません。全員が順に自分の名前を開き、未確定がないか確認してください。")
-                        }
                     }
                 }
                 if s.phase=="vote" {VotePanel(s:s,timeUp:timeUp)}
@@ -187,7 +213,7 @@ struct GameScreen:View {
                         if !s.candidates.isEmpty{
                             HStack(spacing:8){
                                 Text("弁明中").font(.caption.weight(.medium)).padding(.horizontal,8).padding(.vertical,3).background(NightTheme.gold.opacity(0.18),in:Capsule()).foregroundStyle(NightTheme.gold)
-                                Text(s.name(s.candidates[defenseIndex])).font(.system(.title3,design:.serif).weight(.semibold)).foregroundStyle(NightTheme.gold)
+                                Text(s.name(s.candidates[defenseIndex])).font(NightType.heading(.title3,strong:true)).foregroundStyle(NightTheme.gold)
                             }
                         }
                         VStack(spacing:0){
@@ -212,10 +238,10 @@ struct GameScreen:View {
                     Panel{
                         PanelTitle(title:"発言順",symbol:"person.wave.2.fill")
                         if let first=s.speakers.first{
-                            Text("次は \(s.name(first))").font(.system(.title3,design:.serif).weight(.semibold)).foregroundStyle(NightTheme.gold)
+                            Text("次は \(s.name(first))").font(NightType.heading(.title3,strong:true)).foregroundStyle(NightTheme.gold)
                             Text(s.speakers.map{s.name($0)}.joined(separator:" → ")).font(.caption).foregroundStyle(.secondary)
                             if s.isOwner || s.meID==first || !store.online{
-                                Button("発言を終える"){store.controlOrSendSpoken(s)}.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                                Button("発言を終える"){store.controlOrSendSpoken(s)}.buttonStyle(NightActionButtonStyle(secondary:true)).buttonBorderShape(.capsule)
                             }
                         }else{
                             Text("全員の発言が終わりました。").font(.subheadline).foregroundStyle(.secondary)
@@ -225,7 +251,7 @@ struct GameScreen:View {
                 if s.config.voteOrder{
                     Panel{
                         PanelTitle(title:"投票順",symbol:"list.number")
-                        if let id=s.nextVoter{Text("次は \(s.name(id))").font(.system(.title3,design:.serif).weight(.semibold)).foregroundStyle(NightTheme.gold)}
+                        if let id=s.nextVoter{Text("次は \(s.name(id))").font(NightType.heading(.title3,strong:true)).foregroundStyle(NightTheme.gold)}
                         Text(s.order.filter{id in s.players.contains{$0.id==id && $0.alive}}.map{s.name($0)}.joined(separator:" → ")).font(.subheadline)
                         Text("順番の表示です。投票操作は同時にできます。決選投票では候補者は投票しません。").font(.caption).foregroundStyle(.secondary)
                     }
@@ -236,17 +262,18 @@ struct GameScreen:View {
                         PanelTitle(title:"進行操作",symbol:"play.circle.fill")
                         HStack(spacing:10){
                             Button{store.control("pause")}label:{
-                                Label("一時停止",systemImage:"pause.fill").frame(maxWidth:.infinity)
-                            }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                                NightLabel("一時停止",systemImage:"pause.fill").frame(maxWidth:.infinity)
+                            }.buttonStyle(NightActionButtonStyle(secondary:true)).buttonBorderShape(.capsule)
                             Button{store.control("advance")}label:{
-                                Label(nextLabel,systemImage:"forward.fill").frame(maxWidth:.infinity)
-                            }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                                NightLabel(nextLabel,systemImage:"forward.fill").frame(maxWidth:.infinity)
+                            }.buttonStyle(NightActionButtonStyle()).buttonBorderShape(.capsule)
+                                .disabled(s.phase=="night" && s.nightReady==false || s.phase=="vote" && s.submittedVotes<s.neededVotes)
                         }
                         if canForce{
                             if timeUp{
                                 Button(role:.destructive){confirmation="force"}label:{
-                                    Label("未入力のまま締め切る",systemImage:"exclamationmark.circle.fill").frame(maxWidth:.infinity)
-                                }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(NightTheme.red)
+                                    NightLabel("未入力のまま締め切る",systemImage:"exclamationmark.circle.fill").frame(maxWidth:.infinity)
+                                }.buttonStyle(NightActionButtonStyle(secondary:true)).buttonBorderShape(.capsule).tint(NightTheme.red)
                             }else{
                                 Button("未入力のまま締め切る",role:.destructive){confirmation="force"}.font(.caption)
                             }
@@ -278,7 +305,7 @@ struct GameScreen:View {
                             }
                             Spacer()
                             if s.phase=="ended",let r=p.role.flatMap(Role.init(rawValue:)){
-                                Label(r.title,systemImage:r.symbol).font(.caption.weight(.medium)).foregroundStyle(r.color)
+                                NightLabel(r.title,systemImage:r.symbol).font(.caption.weight(.medium)).foregroundStyle(r.color)
                             }else{
                                 Text(p.left ? "退室" : !p.alive ? "脱落" : store.online && !p.connected ? "接続待ち" : "")
                                     .font(.caption).foregroundStyle(store.online && !p.connected && p.alive && !p.left ? .orange : .secondary)
@@ -321,39 +348,39 @@ struct GameScreen:View {
     private var settings:some View{
         Form{
             Section{
-                LabeledContent{Text(store.online ? "複数端末" : "1台・オフライン")}label:{Label("接続",systemImage:store.online ? "antenna.radiowaves.left.and.right" : "iphone")}
-                LabeledContent{Text(s.config.gm ? "専任GMあり" : "GMなし")}label:{Label("進行役",systemImage:"person.badge.shield.checkmark")}
-                LabeledContent{Text("\(s.config.count)人").monospacedDigit()}label:{Label("参加者",systemImage:"person.3")}
-            }header:{Label("このゲーム",systemImage:"sparkles").foregroundStyle(NightTheme.gold)}
+                LabeledContent{Text(store.online ? "複数端末" : "1台・オフライン")}label:{NightLabel("接続",systemImage:store.online ? "antenna.radiowaves.left.and.right" : "iphone")}
+                LabeledContent{Text(s.config.gm ? "専任GMあり" : "GMなし")}label:{NightLabel("進行役",systemImage:"person.badge.shield.checkmark")}
+                LabeledContent{Text("\(s.config.count)人").monospacedDigit()}label:{NightLabel("参加者",systemImage:"person.3")}
+            }header:{NightLabel("このゲーム",systemImage:"sparkles").foregroundStyle(NightTheme.gold)}
             .listRowBackground(NightTheme.panel.opacity(0.74))
             Section{
                 ForEach(Role.allCases){r in
-                    LabeledContent{Text("\(s.config.roles[r.rawValue] ?? 0)人").monospacedDigit()}label:{Label{Text(r.title)}icon:{Image(systemName:r.symbol).foregroundStyle(r.color)}}
+                    LabeledContent{Text("\(s.config.roles[r.rawValue] ?? 0)人").monospacedDigit()}label:{Label{Text(r.title)}icon:{ThemedIcon(name:r.symbol).foregroundStyle(r.color)}}
                 }
-            }header:{Label("配役",systemImage:"square.stack.3d.up").foregroundStyle(NightTheme.gold)}
+            }header:{NightLabel("配役",systemImage:"square.stack.3d.up").foregroundStyle(NightTheme.gold)}
             .listRowBackground(NightTheme.panel.opacity(0.74))
             Section{
-                LabeledContent{Text("\(s.config.daySeconds/60)分").monospacedDigit()}label:{Label("初日の議論",systemImage:"sun.max")}
-                LabeledContent{Text("\(s.config.nightSeconds/60)分").monospacedDigit()}label:{Label("夜",systemImage:"moon")}
-                LabeledContent{Text(s.config.firstAttack ? "あり" : "なし")}label:{Label("初夜の襲撃",systemImage:"pawprint")}
-                LabeledContent{Text(s.config.firstSeer ? "あり" : "なし")}label:{Label("初夜の占い",systemImage:"eye")}
-                LabeledContent{Text(s.config.repeatGuard ? "あり" : "なし")}label:{Label("連続護衛",systemImage:"shield.lefthalf.filled")}
-            }header:{Label("ルール",systemImage:"book.closed").foregroundStyle(NightTheme.gold)}
+                LabeledContent{Text("\(s.config.daySeconds/60)分").monospacedDigit()}label:{NightLabel("初日の議論",systemImage:"sun.max")}
+                LabeledContent{Text("\(s.config.nightSeconds/60)分").monospacedDigit()}label:{NightLabel("夜",systemImage:"moon")}
+                LabeledContent{Text(s.config.firstAttack ? "あり" : "なし")}label:{NightLabel("初夜の襲撃",systemImage:"pawprint")}
+                LabeledContent{Text(s.config.firstSeer ? "あり" : "なし")}label:{NightLabel("初夜の占い",systemImage:"eye")}
+                LabeledContent{Text(s.config.repeatGuard ? "あり" : "なし")}label:{NightLabel("連続護衛",systemImage:"shield.lefthalf.filled")}
+            }header:{NightLabel("ルール",systemImage:"book.closed").foregroundStyle(NightTheme.gold)}
             footer:{Text("狂人は占い・霊媒とも人間です。自分への能力使用と投票はできません。決選投票が2回同票なら処刑なし。")}
             .listRowBackground(NightTheme.panel.opacity(0.74))
             Section{
-                Toggle(isOn:$store.attackSound){Label("襲撃の効果音",systemImage:"speaker.wave.2")}
-            }header:{Label("表示と音",systemImage:"speaker.wave.2").foregroundStyle(NightTheme.gold)}
+                Toggle(isOn:$store.attackSound){NightLabel("襲撃の効果音",systemImage:"speaker.wave.2")}
+            }header:{NightLabel("表示と音",systemImage:"speaker.wave.2").foregroundStyle(NightTheme.gold)}
             footer:{Text("初期状態はオフです。マナーモードとシステム音量に従います。")}
             .listRowBackground(NightTheme.panel.opacity(0.74))
             Section{
-                if store.online{Button{store.reconnect()}label:{Label("再接続",systemImage:"arrow.clockwise")}}
-            }header:{Label("セッションの保持",systemImage:"lock.shield").foregroundStyle(NightTheme.gold)}
+                if store.online{Button{store.reconnect()}label:{NightLabel("再接続",systemImage:"arrow.clockwise")}}
+            }header:{NightLabel("セッションの保持",systemImage:"lock.shield").foregroundStyle(NightTheme.gold)}
             footer:{Text(store.online ? "最後に誰かが通信してから3時間で失効。30秒以上通信がない人がいると一時停止し、復帰で再開します。画面移動では退室しません。全員が明示的に退室すると削除します。" : "状態はこの端末に保存します。アプリを閉じても復帰できます。端末を共有するため、他人が役職画面を開かないようにしてください。")}
             .listRowBackground(NightTheme.panel.opacity(0.74))
             Section{
-                if s.isOwner || !store.online{Button(role:.destructive){confirmation="close"}label:{Label("全員のセッションを終了",systemImage:"xmark.octagon")}}
-                Button(role:.destructive){confirmation="leave"}label:{Label(store.online ? "退室する" : "この端末のゲームを削除",systemImage:store.online ? "rectangle.portrait.and.arrow.right" : "trash")}
+                if s.isOwner || !store.online{Button(role:.destructive){confirmation="close"}label:{NightLabel("全員のセッションを終了",systemImage:"xmark.octagon")}}
+                Button(role:.destructive){confirmation="leave"}label:{NightLabel(store.online ? "退室する" : "この端末のゲームを削除",systemImage:store.online ? "rectangle.portrait.and.arrow.right" : "trash")}
             }
             .listRowBackground(NightTheme.panel.opacity(0.74))
         }.scrollContentBackground(.hidden).background{SceneBackground(phase:s.phase,kind:.hall,dim:0.74)}.navigationTitle("設定").navigationBarTitleDisplayModeCompat()
@@ -364,7 +391,7 @@ struct TimeUpNotice:View {
     let text:String
     var body:some View {
         HStack(alignment:.top,spacing:10){
-            Image(systemName:"hourglass.bottomhalf.filled").foregroundStyle(NightTheme.gold).padding(.top,2)
+            ThemedIcon(name:"hourglass.bottomhalf.filled").foregroundStyle(NightTheme.gold).padding(.top,2)
             Text(text).font(.subheadline)
         }
         .padding(12)
@@ -414,11 +441,11 @@ struct VotePanel:View {
             }
             if store.online&&s.canVote{
                 if s.voted{
-                    Label("投票を受け付けました。",systemImage:"checkmark.circle.fill").foregroundStyle(NightTheme.gold)
+                    NightLabel("投票を受け付けました。",systemImage:"checkmark.circle.fill").foregroundStyle(NightTheme.gold)
                 }else{
                     Picker("投票先",selection:$target){Text("選んでください").tag("");ForEach(s.players.filter{s.targets.contains($0.id)}){Text($0.name).tag($0.id)}}
-                    if !target.isEmpty{Text("投票先：\(s.name(target))").font(.system(.headline,design:.serif)).foregroundStyle(NightTheme.gold)}
-                    Button{confirm=true}label:{Text("投票を確定").frame(maxWidth:.infinity)}.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).disabled(target.isEmpty)
+                    if !target.isEmpty{Text("投票先：\(s.name(target))").font(NightType.heading(.headline)).foregroundStyle(NightTheme.gold)}
+                    Button{confirm=true}label:{Text("投票を確定").frame(maxWidth:.infinity)}.buttonStyle(NightActionButtonStyle()).buttonBorderShape(.capsule).disabled(target.isEmpty)
                 }
             }else if !store.online{
                 Text("各自の名前から秘密画面を開き、投票してください。").font(.caption).foregroundStyle(.secondary)
